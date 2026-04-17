@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thesis Contact Mailer – UGent</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;padding:2rem}
+  h1{font-size:20px;font-weight:500;margin-bottom:1.5rem}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1.25rem;max-width:900px}
+  .stat{background:#fff;border-radius:8px;padding:.75rem 1rem;border:0.5px solid #e0e0dc}
+  .stat-label{font-size:12px;color:#888;margin-bottom:4px}
+  .stat-val{font-size:20px;font-weight:500}
+  .controls{display:flex;gap:8px;margin-bottom:1rem;max-width:900px}
+  .controls input,.controls select{flex:1;padding:.5rem .75rem;border:0.5px solid #ccc;border-radius:8px;font-size:13px;background:#fff}
+  .controls input{flex:2}
+  .grid{display:flex;flex-direction:column;gap:8px;max-width:900px}
+  .card{background:#fff;border:0.5px solid #e0e0dc;border-radius:12px;padding:1rem 1.25rem;cursor:pointer;transition:border-color .15s}
+  .card:hover{border-color:#aaa}
+  .card.open{border:1.5px solid #378ADD}
+  .card-top{display:flex;align-items:center;gap:12px}
+  .avatar{width:40px;height:40px;border-radius:50%;background:#e6f1fb;display:flex;align-items:center;justify-content:center;font-weight:500;font-size:13px;color:#185FA5;flex-shrink:0}
+  .card-info{flex:1;min-width:0}
+  .card-name{font-weight:500;font-size:14px}
+  .card-role{font-size:12px;color:#888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:11px;padding:3px 8px;border-radius:6px;flex-shrink:0}
+  .badge-nc{background:#faeeda;color:#854F0B}
+  .badge-c{background:#eaf3de;color:#3B6D11}
+  .badge-i{background:#e6f1fb;color:#185FA5}
+  .badge-li{background:#f1efff;color:#534AB7}
+  .lang-badge{font-size:10px;padding:2px 6px;border-radius:6px;background:#f0f0ee;color:#888;margin-left:6px}
+  .detail{margin-top:12px;padding-top:12px;border-top:0.5px solid #e0e0dc}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+  .field{background:#f8f8f6;border:0.5px solid #e0e0dc;border-radius:8px;padding:.6rem .8rem}
+  .field-label{font-size:11px;color:#888;margin-bottom:2px}
+  .field-val{font-size:13px;word-break:break-all}
+  .note-box{background:#faeeda;border-radius:8px;padding:.6rem .8rem;margin-bottom:1rem;font-size:12px;color:#854F0B}
+  .subject-line{font-size:12px;color:#888;margin-bottom:.5rem}
+  .email-preview{background:#f8f8f6;border:0.5px solid #e0e0dc;border-radius:8px;padding:.75rem 1rem;font-size:13px;white-space:pre-wrap;line-height:1.6;max-height:200px;overflow-y:auto;margin-bottom:1rem}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  a.btn-primary{background:#378ADD;color:#fff;border:none;border-radius:8px;padding:.5rem 1.25rem;font-size:13px;font-weight:500;text-decoration:none;cursor:pointer}
+  a.btn-primary:hover{background:#185FA5}
+  a.btn{background:#fff;border:0.5px solid #ccc;border-radius:8px;padding:.5rem 1rem;font-size:13px;text-decoration:none;color:#1a1a1a}
+  a.btn:hover{background:#f5f5f3}
+  select.status-sel{font-size:12px;padding:4px 8px;border:0.5px solid #ccc;border-radius:6px;background:#fff}
+  .no-email-note{font-size:12px;color:#888}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<h1>Thesis Interview Contacts</h1>
+<div class="stats" id="stats"></div>
+<div class="controls">
+  <input type="text" id="search" placeholder="Zoek op naam, org, rol…" oninput="render()">
+  <select id="filter" onchange="render()">
+    <option value="">Alle statussen</option>
+    <option value="Not Contacted">Not Contacted</option>
+    <option value="Contacted">Contacted</option>
+    <option value="Interviewed">Interviewed</option>
+  </select>
+</div>
+<div class="grid" id="list"></div>
+
+<script>
+const CC = "mohamed.husseinyalisahloul@ugent.be";
+const SUBJECT_NL = "Kort interview voor masterproef \u2013 Crowdsourcing & AI data | UGent";
+const SUBJECT_EN = "Master\u2019s thesis interview request \u2013 Crowdsourcing & Big Data | UGent";
+
+const contacts = [
+{name:"Frank Cornelis",role:"Data Scientist",org:"Hyperson",email:"frank.cornelis@hyperson.ai",status:"Not Contacted",notes:"",linkedin:"",lang:"NL",subject:SUBJECT_NL,body:"Beste Frank,\n\nWij zijn Yassin Mahhou en Mohamed Sahloul, masterstudenten in Business en IT aan de Universiteit Gent. Voor onze masterproef onderzoeken we crowdsourcing als strategie voor grootschalige dataverzameling.\n\nGezien jouw ervaring met AI-gedreven data-oplossingen bij Hyperson, zouden we je graag kort interviewen (30-40 min via Teams) over de praktische kant van datakwaliteit, schaal en human-in-the-loop in real-world AI-projecten.\n\nZou je volgende week vrijdag, zaterdag of zondag wat tijd voor ons kunnen vrijmaken?\n\nMet vriendelijke groeten,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management en IT \u2013 Universiteit Gent\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Joeri Ruyssinck",role:"CEO",org:"ML2grow",email:"joeri@ml2grow.com",status:"Not Contacted",notes:"",linkedin:"",lang:"NL",subject:SUBJECT_NL,body:"Beste Joeri,\n\nWij zijn Yassin Mahhou en Mohamed Sahloul, masterstudenten in Business en IT aan de Universiteit Gent. Voor onze masterproef onderzoeken we crowdsourcing als strategie voor grootschalige dataverzameling.\n\nAls medeoprichter van ML2Grow \u2014 een UGent spin-off die inmiddels deel uitmaakt van delaware \u2014 heb jij een unieke kijk op hoe kwalitatieve trainingsdata verzameld en beheerd wordt in real-world AI-projecten. Dat maakt jouw perspectief bijzonder waardevol voor ons onderzoek.\n\nZou je volgende week vrijdag, zaterdag of zondag 30-40 minuten tijd voor ons willen vrijmaken voor een kort gesprek via Teams?\n\nMet vriendelijke groeten,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management en IT \u2013 Universiteit Gent\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Alexandre T\u2019kint",role:"Strategic Partnerships",org:"Microsoft",email:"atkint@microsoft.com",status:"Not Contacted",notes:"",linkedin:"",lang:"NL",subject:SUBJECT_NL,body:"Beste Alexandre,\n\nWij zijn Yassin Mahhou en Mohamed Sahloul, masterstudenten in Business en IT aan de Universiteit Gent. Voor onze masterproef onderzoeken we crowdsourcing als strategie voor grootschalige dataverzameling.\n\nVanuit jouw rol in Strategic Partnerships bij Microsoft heb jij een unieke kijk op hoe grote technologiespelers ecosystemen opbouwen rond dataverzameling en AI-ontwikkeling \u2014 precies het snijpunt van ons onderzoek. Zou je volgende week vrijdag, zaterdag of zondag 30-40 minuten tijd voor ons willen vrijmaken voor een kort gesprek via Teams?\n\nMet vriendelijke groeten,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management en IT \u2013 Universiteit Gent\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Deevid De Meyer",role:"Tech Strategist",org:"Unmute You",email:"deevid.demeyer@unmute-you.be",status:"Not Contacted",notes:"",linkedin:"",lang:"NL",subject:SUBJECT_NL,body:"Beste Deevid,\n\nWij zijn Yassin Mahhou en Mohamed Sahloul, masterstudenten in Business en IT aan de Universiteit Gent. Voor onze masterproef onderzoeken we crowdsourcing als strategie voor grootschalige dataverzameling.\n\nAls AI-strateeg en keynote spreker met een achtergrond in toegepaste AI bij bedrijven als Brainjar en Unmute You, heb jij een praktische kijk op hoe AI-tools ingezet worden voor dataverzameling en contentcreatie op schaal. Dat maakt jouw perspectief erg waardevol voor ons onderzoek.\n\nZou je volgende week vrijdag, zaterdag of zondag 30-40 minuten tijd voor ons willen vrijmaken voor een kort gesprek via Teams?\n\nMet vriendelijke groeten,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management en IT \u2013 Universiteit Gent\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Marek Zielinski",role:"CTO / Data Scientist",org:"10 Senses",email:"marekzielinski@gmail.com",status:"Not Contacted",notes:"",linkedin:"",lang:"EN",subject:SUBJECT_EN,body:"Dear Marek,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nAs a CTO and ML engineer with hands-on experience building data-driven systems, your perspective on sourcing and managing training data at scale would be highly valuable to our research.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Ludvik Epi",role:"Founder & CEO",org:"Crowdsourcing Week",email:"epi@crowdsourcingweek.com",status:"Not Contacted",notes:"Global thought leader on crowdsourcing. Based in Singapore.",linkedin:"",lang:"EN",subject:SUBJECT_EN,body:"Dear Epi,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are conducting a SWOT analysis of crowdsourcing as a strategy for large-scale data gathering.\n\nAs the founder of Crowdsourcing Week and a globally recognized thought leader in the crowd economy, your insights would be invaluable to our research. We would love to hear your perspective on the evolving role of crowdsourcing in data collection in the age of AI.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Rohit Choudhary",role:"Customer Service Specialist",org:"BeYou Crowdsourcing",email:"",status:"Not Contacted",notes:"LinkedIn only \u2014 geen e-mail gevonden.",linkedin:"https://www.linkedin.com/in/rohit-choudhary-56157816a/",lang:"EN",subject:SUBJECT_EN,body:"Dear Rohit,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nGiven your experience at a crowdsourcing platform, we would love to hear your perspective on how crowd contributors are managed and how data quality is maintained at scale.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Kerstin Flemming",role:"Innovative Educator",org:"Crowd Guru",email:"",status:"Not Contacted",notes:"LinkedIn only \u2014 geen e-mail gevonden.",linkedin:"http://linkedin.com/in/viktor-beck-94169b153/",lang:"EN",subject:SUBJECT_EN,body:"Dear Kerstin,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nYour work at Crowd Guru at the intersection of education and crowdsourcing is directly relevant to our research. We would love your perspective on how crowdsourcing can be taught and applied as a structured methodology.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Oleg Warkentin",role:"Senior Programmer",org:"FOXem Crowdsourcing GmbH",email:"oleg.warkentin@foxem.net",status:"Not Contacted",notes:"",linkedin:"https://www.linkedin.com/in/oleg-warkentin-b54baa165/",lang:"EN",subject:SUBJECT_EN,body:"Dear Oleg,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nAs a senior developer at a crowdsourcing platform, you have direct insight into the technical side of building and maintaining crowd-based systems. Your perspective on data pipeline reliability and quality control would be very valuable.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Jan Schr\u00f6der",role:"CEO",org:"KENFORX",email:"jan.schroeder@kenforx.com",status:"Not Contacted",notes:"",linkedin:"",lang:"EN",subject:SUBJECT_EN,body:"Dear Jan,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nAs CEO of KENFORX, your experience leading a technology-focused organization gives you a strategic view on how crowd-based approaches can drive data and innovation at scale. We would love to hear your perspective.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Liisa Lepp\u00e4nen",role:"Data Protection & GDPR Specialist",org:"Netum",email:"",status:"Not Contacted",notes:"Geen e-mail gevonden.",linkedin:"",lang:"EN",subject:SUBJECT_EN,body:"Dear Liisa,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nYour expertise in data protection and GDPR is highly relevant to our research \u2014 particularly around the legal and compliance challenges of collecting data from large, distributed crowds across borders.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Hemal Shingloo",role:"Data Scientist / Contributor",org:"Google Crowdsource",email:"shingloo55@gmail.com",status:"Not Contacted",notes:"",linkedin:"https://www.linkedin.com/in/hemal-shingloo-a21023238/",lang:"EN",subject:SUBJECT_EN,body:"Dear Hemal,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nAs a contributor to Google Crowdsource and a data scientist, you have a unique dual perspective \u2014 both as someone who contributes crowd-sourced data and analyses it professionally. That combination is exactly what our research needs.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Sivadon Chaisiri",role:"Principal Security Architect",org:"One.nz",email:"sivadon.chaisiri@one.nz",status:"Not Contacted",notes:"",linkedin:"",lang:"EN",subject:SUBJECT_EN,body:"Dear Sivadon,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nAs a security architect, your perspective on the risks of decentralized, crowd-based data collection \u2014 such as data integrity, trust, and access control \u2014 would add a valuable dimension to our SWOT analysis.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Joanne Celens",role:"CEO & Co-Founder",org:"Synthetron",email:"joanne.celens@synthetron.com",status:"Not Contacted",notes:"Pionier in crowd-based online dialogen sinds 1999. Speaker op CSW Global.",linkedin:"",lang:"NL",subject:SUBJECT_NL,body:"Beste Joanne,\n\nWij zijn Yassin Mahhou en Mohamed Sahloul, masterstudenten in Business en IT aan de Universiteit Gent. Voor onze masterproef onderzoeken we crowdsourcing als strategie voor grootschalige dataverzameling.\n\nAls medeoprichtster van Synthetron \u2014 een van de pioniers in crowd-based online dialogen \u2014 heb jij meer dan 20 jaar ervaring met het ontsluiten van collectieve inzichten uit grote groepen. Dat maakt jou een van de meest relevante stemmen voor ons onderzoek.\n\nZou je volgende week vrijdag, zaterdag of zondag 30-40 minuten tijd voor ons willen vrijmaken voor een kort gesprek via Teams?\n\nMet vriendelijke groeten,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management en IT \u2013 Universiteit Gent\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Andrei Olkhovik",role:"Head of Crowdsourcing",org:"AliExpress",email:"olkhovik.andrey@gmail.com",status:"Not Contacted",notes:"",linkedin:"",lang:"EN",subject:SUBJECT_EN,body:"Dear Andrei,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nAs Head of Crowdsourcing at AliExpress, you manage crowd-based operations at a truly global scale. Your insights on quality control, contributor motivation, and data reliability would be extremely valuable to our research.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Bas Baccarne",role:"Professor Human-Centered Design",org:"UGent",email:"bas.baccarne@ugent.be",status:"Not Contacted",notes:"Collega aan UGent \u2014 gebruik u/uw.",linkedin:"",lang:"NL",subject:SUBJECT_NL,body:"Beste Professor Baccarne,\n\nWij zijn Yassin Mahhou en Mohamed Sahloul, masterstudenten in Business en IT aan de Universiteit Gent. Voor onze masterproef onderzoeken we crowdsourcing als strategie voor grootschalige dataverzameling.\n\nUw onderzoek naar human-centered design sluit nauw aan bij de menselijke kant van crowdsourcing \u2014 participatie, motivatie en gebruikerservaring van crowd contributors. Uw inzichten zouden een waardevolle academische bijdrage zijn aan ons onderzoek.\n\nZou u volgende week vrijdag, zaterdag of zondag 30-40 minuten tijd voor ons willen vrijmaken voor een kort gesprek via Teams?\n\nMet vriendelijke groeten,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management en IT \u2013 Universiteit Gent\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Matthew Dyson",role:"Associate Director",org:"Outsmart Insight",email:"dysonm@outsmartinsight.com",status:"Not Contacted",notes:"",linkedin:"",lang:"EN",subject:SUBJECT_EN,body:"Dear Matthew,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nYour work at Outsmart Insight on market research and audience intelligence is closely related to our topic \u2014 particularly how crowd-sourced data can complement or challenge traditional research methods.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Jiram Martinez",role:"Internet Crowdworker",org:"Lionbridge",email:"jiram.martinez@lionbridge.com",status:"Not Contacted",notes:"",linkedin:"",lang:"EN",subject:SUBJECT_EN,body:"Dear Jiram,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nAs someone working directly as an internet crowdworker at Lionbridge, you have first-hand experience of the contributor side \u2014 something that is often underrepresented in academic research. Your perspective on task quality, compensation, and worker experience would be uniquely valuable.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Philip Mather",role:"GDPR Auditing Senior Consultant",org:"Seccom Group",email:"philip.mather@gdprauditing.com",status:"Not Contacted",notes:"",linkedin:"",lang:"EN",subject:SUBJECT_EN,body:"Dear Philip,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nYour expertise in GDPR auditing is directly relevant to one of the key weaknesses in our SWOT analysis: the legal and compliance risks of collecting data from distributed, anonymous crowds. Your perspective would add real depth to our research.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Sucharitha K",role:"Data Analyst",org:"Wells Fargo",email:"",status:"Not Contacted",notes:"Geen e-mail gevonden.",linkedin:"",lang:"EN",subject:SUBJECT_EN,body:"Dear Sucharitha,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nAs a data analyst at a major financial institution, your perspective on data quality standards and the potential role of crowd-sourced data in regulated industries would be a valuable addition to our research.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Jeff Sheikowtz",role:"Founder",org:"Side Hustle Hackers",email:"",status:"Not Contacted",notes:"Kritisch artikel over MTurk (MBot). Geen mail \u2014 contact via LinkedIn.",linkedin:"",lang:"EN",subject:SUBJECT_EN,body:"Dear Jeff,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nWe came across your critical analysis of MTurk\u2019s incentive structure and your argument for calling it MBot \u2014 it resonated strongly with one of the key themes in our SWOT analysis. Your critical perspective on crowdsourcing platforms and worker incentives would be extremely valuable.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Bernhart Farras Sukandar",role:"Chief Governing Board",org:"Urun Daya",email:"bernhart.indonesia@kemdikbud.go.id",status:"Not Contacted",notes:"Indonesian government/education context.",linkedin:"",lang:"EN",subject:SUBJECT_EN,body:"Dear Bernhart,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nYour work with Urun Daya \u2014 a social crowdsourcing initiative within the Indonesian education sector \u2014 is a compelling example of crowdsourcing applied for public good. Your experience with governance and community engagement in this context would add a unique dimension to our research.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Hillary Kenmoe",role:"AI Trainer & Data Annotator",org:"dataannotation",email:"",status:"Not Contacted",notes:"LinkedIn only \u2014 geen e-mail gevonden.",linkedin:"https://www.linkedin.com/in/hillary-kenmoe-960167269/",lang:"EN",subject:SUBJECT_EN,body:"Dear Hillary,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nAs an AI trainer and data annotator, you work at the very core of what makes modern AI possible \u2014 human-labeled data at scale. Your first-hand experience with the annotation process, quality standards, and worker conditions would be invaluable to our research.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Pete Hodge",role:"Senior Data Scientist / AI Evaluation Specialist",org:"dataannotation",email:"",status:"Not Contacted",notes:"",linkedin:"https://www.linkedin.com/in/pete-hodge/",lang:"EN",subject:SUBJECT_EN,body:"Dear Pete,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nYour background as a senior data scientist specializing in AI evaluation gives you a unique view on how crowd-contributed data is assessed, validated, and used to improve AI models. That perspective is exactly what our research needs.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"},
+{name:"Arran Ross",role:"AI Data Annotator | NLP | RLHF",org:"dataannotation",email:"",status:"Not Contacted",notes:"",linkedin:"https://www.linkedin.com/in/arran-ross-3264b1297/",lang:"EN",subject:SUBJECT_EN,body:"Dear Arran,\n\nWe are Yassin Mahhou and Mohamed Sahloul, Master\u2019s students in Business and IT at Ghent University, Belgium. For our thesis, we are researching crowdsourcing as a strategy for large-scale data gathering.\n\nYour work in NLP annotation and RLHF fine-tuning places you at the frontier of human-in-the-loop AI development. Your experience contributing multilingual crowd data to train large language models is directly relevant to our research.\n\nWould you be available for a short interview (30-40 min via Teams) next Friday, Saturday, or Sunday?\n\nBest regards,\nYassin Mahhou & Mohamed Sahloul\nMaster in Management and IT \u2013 Ghent University\nhttps://www.linkedin.com/in/yassin-mahhou-be/"}
+];
+
+const statuses = ["Not Contacted","Contacted","Interviewed"];
+let openIdx = null;
+
+function initials(n){return n.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+
+function buildMailto(c){
+  if(!c.email) return null;
+  return `mailto:${c.email}?cc=${encodeURIComponent(CC)}&subject=${encodeURIComponent(c.subject)}&body=${encodeURIComponent(c.body)}`;
+}
+
+function filtered(){
+  const q = document.getElementById('search').value.toLowerCase();
+  const f = document.getElementById('filter').value;
+  return contacts.map((c,i)=>({c,i})).filter(({c})=>{
+    return (!q||(c.name+c.org+c.role).toLowerCase().includes(q)) && (!f||c.status===f);
+  });
+}
+
+function updateStats(){
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="stat-label">Totaal</div><div class="stat-val">${contacts.length}</div></div>
+    <div class="stat"><div class="stat-label">Not contacted</div><div class="stat-val">${contacts.filter(c=>c.status==='Not Contacted').length}</div></div>
+    <div class="stat"><div class="stat-label">Interviewed</div><div class="stat-val">${contacts.filter(c=>c.status==='Interviewed').length}</div></div>`;
+}
+
+function render(){
+  updateStats();
+  const list = filtered();
+  document.getElementById('list').innerHTML = list.map(({c,i})=>{
+    const noEmail = !c.email;
+    const badgeClass = noEmail?'badge-li':c.status==='Not Contacted'?'badge-nc':c.status==='Contacted'?'badge-c':'badge-i';
+    const badgeText = noEmail?'LinkedIn only':c.status;
+    const isOpen = openIdx===i;
+    const mailto = buildMailto(c);
+    return `<div class="card${isOpen?' open':''}" id="card-${i}">
+      <div class="card-top" onclick="toggle(${i})">
+        <div class="avatar">${initials(c.name)}</div>
+        <div class="card-info">
+          <div class="card-name">${c.name}<span class="lang-badge">${c.lang}</span></div>
+          <div class="card-role">${c.role} · ${c.org}</div>
+        </div>
+        <span class="badge ${badgeClass}">${badgeText}</span>
+      </div>
+      ${isOpen?`<div class="detail">
+        <div class="fields">
+          <div class="field"><div class="field-label">Email</div><div class="field-val">${c.email||'—'}</div></div>
+          <div class="field"><div class="field-label">CC</div><div class="field-val" style="font-size:11px">${CC}</div></div>
+          <div class="field"><div class="field-label">LinkedIn</div><div class="field-val">${c.linkedin?`<a href="${c.linkedin}" target="_blank" style="color:#185FA5;font-size:12px">Open profiel</a>`:'—'}</div></div>
+          <div class="field"><div class="field-label">Status</div><div style="margin-top:4px"><select class="status-sel" onchange="changeStatus(${i},this.value)">${statuses.map(s=>`<option${c.status===s?' selected':''}>${s}</option>`).join('')}</select></div></div>
+        </div>
+        ${c.notes?`<div class="note-box">${c.notes}</div>`:''}
+        <div class="subject-line">Onderwerp: <strong>${c.subject}</strong></div>
+        <div class="email-preview">${c.body}</div>
+        <div class="actions">
+          ${mailto?`<a class="btn-primary" href="${mailto}">Open in mail ↗</a>`:''}
+          ${c.linkedin?`<a class="btn" href="${c.linkedin}" target="_blank">LinkedIn ↗</a>`:''}
+          ${noEmail?`<span class="no-email-note">Geen e-mail — gebruik LinkedIn</span>`:''}
+        </div>
+      </div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function toggle(i){
+  openIdx = openIdx===i ? null : i;
+  render();
+  if(openIdx!==null){
+    setTimeout(()=>document.getElementById(`card-${i}`)?.scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+  }
+}
+
+function changeStatus(i,val){
+  contacts[i].status=val;
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
